@@ -3369,7 +3369,35 @@ async function carregarMapaBois() {
             );
 
         });
+const seletorBoi = $("boiLocalizacaoAdmin");
 
+seletorBoi.replaceChildren(
+    new Option("Escolha um boi", "")
+);
+
+lista.forEach(boi => {
+    seletorBoi.add(
+        new Option(boi.nome, boi.id)
+    );
+});
+
+$("enderecoMapaAdmin").value = "";
+$("resultadosBuscaAdmin").replaceChildren();
+mensagem("mensagemBuscaAdmin", "");
+
+seletorBoi.onchange = () => {
+
+    const boiSelecionado = lista.find(
+        boi => boi.id === seletorBoi.value
+    );
+
+    $("resultadosBuscaAdmin").replaceChildren();
+    mensagem("mensagemBuscaAdmin", "");
+
+    $("enderecoMapaAdmin").value =
+        boiSelecionado?.comunidade || "";
+
+};
         anoCarregado = ano;
 
         alteracoesMapa = false;
