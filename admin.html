@@ -3490,6 +3490,121 @@ seletorBoi.onchange = () => {
     );
 
 };
+      $("buscarEnderecoAdmin").onclick = async () => {
+
+    const idBoi = $("boiLocalizacaoAdmin").value;
+    const endereco = $("enderecoMapaAdmin").value.trim();
+    const registro = marcadoresAdmin.get(idBoi);
+    const aviso = $("mensagemBuscaAdmin");
+    const botao = $("buscarEnderecoAdmin");
+    const temporada = anoCarregado;
+
+    if (!registro || salvandoMapa) {
+        aviso.textContent = "Selecione um boi.";
+        return;
+    }
+
+    if (!endereco) {
+        aviso.textContent = "Digite uma localidade.";
+        return;
+    }
+
+    if (mapaAdmin._posicionarBoiClique) {
+        mapaAdmin.off(
+            "click",
+            mapaAdmin._posicionarBoiClique
+        );
+    }
+
+    botao.disabled = true;
+    aviso.textContent = "Buscando localização...";
+
+    try {
+
+        const consulta = endereco + ", Boa Hora, Piauí, Brasil";
+
+        const url =
+            "https://nominatim.openstreetmap.org/search" +
+            "?format=jsonv2&limit=5&countrycodes=br" +
+            "&addressdetails=1&q=" +
+            encodeURIComponent(consulta);
+
+        const resposta = await fetch(url);
+
+        if (!resposta.ok) {
+            throw new Error("Falha na consulta");
+        }
+
+        const resultados = await resposta.json();
+
+        if (
+            salvandoMapa ||
+            anoCarregado !== temporada ||
+            $("boiLocalizacaoAdmin").value !== idBoi ||
+            marcadoresAdmin.get(idBoi) !== registro
+        ) return;
+
+        const local = resultados.find(item =>
+            item.display_name.toLowerCase().includes("boa hora")
+        );
+
+        if (!local) {
+
+            aviso.textContent =
+                "Localidade não encontrada. Tente o nome da rua ou comunidade.";
+
+            return;
+        }
+
+        const latitude = Number(local.lat);
+        const longitude = Number(local.lon);
+
+        if (
+            !Number.isFinite(latitude) ||
+            !Number.isFinite(longitude)
+        ) {
+            throw new Error("Coordenadas inválidas");
+        }
+
+        if (!confirm(
+            "Local encontrado:\n" +
+            local.display_name +
+            "\n\nDeseja posicionar " +
+            registro.boi.nome + " neste local?"
+        )) {
+            aviso.textContent = "Busca cancelada.";
+            return;
+        }
+
+        registro.marcador.closePopup();
+
+        registro.marcador.setLatLng([
+            latitude,
+            longitude
+        ]);
+
+        mapaAdmin.setView([
+            latitude,
+            longitude
+        ], 18);
+
+        registro.marcador.fire("dragend");
+
+        aviso.textContent =
+            "Localização encontrada! Clique em Salvar posições.";
+
+    } catch (erro) {
+
+        aviso.textContent =
+            "Não foi possível realizar a busca. Tente novamente.";
+
+    } finally {
+
+        botao.disabled = false;
+
+    }
+
+};
         anoCarregado = ano;
 
         alteracoesMapa = false;
