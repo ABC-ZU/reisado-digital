@@ -884,8 +884,46 @@ footer {
 
             <label>Selecionar temporada</label>
 
-            <select id="anoMapaAdmin"></select>
+          <select id="anoMapaAdmin"></select>
 
+<label for="boiLocalizacaoAdmin">
+    Selecionar boi
+</label>
+
+<select id="boiLocalizacaoAdmin">
+    <option value="">Escolha um boi</option>
+</select>
+
+<label for="enderecoMapaAdmin">
+    Endereço, bairro ou comunidade
+</label>
+
+<input
+    id="enderecoMapaAdmin"
+    type="text"
+    maxlength="200"
+    placeholder="Ex.: Planalto São Raimundo"
+>
+
+<div class="acoes">
+
+    <button id="buscarEnderecoAdmin" type="button">
+        🔎 Buscar localização
+    </button>
+
+    <button
+        id="posicionarCliqueAdmin"
+        type="button"
+        class="secundario"
+    >
+        📍 Posicionar no mapa
+    </button>
+
+</div>
+
+<div id="resultadosBuscaAdmin"></div>
+
+<p id="mensagemBuscaAdmin" class="mensagem"></p>
             <div class="acoes">
 
                 <button id="centralizarMapaAdmin">
