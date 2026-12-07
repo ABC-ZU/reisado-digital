@@ -3436,6 +3436,60 @@ seletorBoi.onchange = () => {
         boiSelecionado?.comunidade || "";
 
 };
+      $("posicionarCliqueAdmin").onclick = () => {
+
+    const idBoi = $("boiLocalizacaoAdmin").value;
+
+    const registro = marcadoresAdmin.get(idBoi);
+
+    if (!registro || salvandoMapa) {
+
+        $("mensagemBuscaAdmin").textContent =
+            "Selecione um boi antes de posicionar.";
+
+        return;
+    }
+
+    $("mensagemBuscaAdmin").textContent =
+        "Clique no local desejado dentro do mapa.";
+
+    if (mapaAdmin._posicionarBoiClique) {
+
+        mapaAdmin.off(
+            "click",
+            mapaAdmin._posicionarBoiClique
+        );
+
+    }
+
+    const temporada = anoCarregado;
+
+    mapaAdmin._posicionarBoiClique = (evento) => {
+
+        if (
+            salvandoMapa ||
+            anoCarregado !== temporada ||
+            $("boiLocalizacaoAdmin").value !== idBoi ||
+            marcadoresAdmin.get(idBoi) !== registro
+        ) return;
+
+        registro.marcador.closePopup();
+
+        registro.marcador.setLatLng(evento.latlng);
+
+        registro.marcador.fire("dragend");
+
+        $("mensagemBuscaAdmin").textContent =
+            "Posição alterada. Clique em Salvar posições.";
+
+    };
+
+    mapaAdmin.once(
+        "click",
+        mapaAdmin._posicionarBoiClique
+    );
+
+};
         anoCarregado = ano;
 
         alteracoesMapa = false;
