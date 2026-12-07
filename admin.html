@@ -3520,22 +3520,30 @@ seletorBoi.onchange = () => {
     aviso.textContent = "Buscando localização...";
 
     try {
+const consulta = endereco.trim();
 
-        const consulta = endereco + ", Boa Hora, Piauí, Brasil";
+const parametros = new URLSearchParams({
+    format: "jsonv2",
+    q: consulta,
+    limit: "10",
+    countrycodes: "br",
+    addressdetails: "1",
+    viewbox: "-42.55,-4.05,-41.70,-4.80",
+    bounded: "1",
+    "accept-language": "pt-BR"
+});
 
-        const url =
-            "https://nominatim.openstreetmap.org/search" +
-            "?format=jsonv2&limit=5&countrycodes=br" +
-            "&addressdetails=1&q=" +
-            encodeURIComponent(consulta);
+const url =
+    "https://nominatim.openstreetmap.org/search?" +
+    parametros.toString();
 
-        const resposta = await fetch(url);
+const resposta = await fetch(url);
 
-        if (!resposta.ok) {
-            throw new Error("Falha na consulta");
-        }
+if (!resposta.ok) {
+    throw new Error("Falha na consulta");
+}
 
-        const resultados = await resposta.json();
+const resultados = await resposta.json();
 
         if (
             salvandoMapa ||
@@ -3544,17 +3552,42 @@ seletorBoi.onchange = () => {
             marcadoresAdmin.get(idBoi) !== registro
         ) return;
 
-        const local = resultados.find(item =>
-            item.display_name.toLowerCase().includes("boa hora")
-        );
+        if (!Array.isArray(resultados) || resultados.length === 0) {
 
-        if (!local) {
+    aviso.textContent =
+        "Localidade não encontrada no OpenStreetMap.";
 
-            aviso.textContent =
-                "Localidade não encontrada. Tente o nome da rua ou comunidade.";
+    return;
+}
 
-            return;
-        }
+const opcoes = resultados.map((item, indice) =>
+    (indice + 1) + " - " + item.display_name
+).join("\n\n");
+
+const escolha = prompt(
+    "Localidades encontradas:\n\n" +
+    opcoes +
+    "\n\nDigite o número da localidade desejada:"
+);
+
+if (escolha === null) {
+    aviso.textContent = "Busca cancelada.";
+    return;
+}
+
+const numero = Number(escolha.trim());
+
+if (
+    !Number.isInteger(numero) ||
+    numero < 1 ||
+    numero > resultados.length
+) {
+    aviso.textContent = "Localidade inválida.";
+    return;
+}
+
+const local = resultados[numero - 1];
+        
 
         const latitude = Number(local.lat);
         const longitude = Number(local.lon);
