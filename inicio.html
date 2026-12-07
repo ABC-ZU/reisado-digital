@@ -285,21 +285,82 @@ line-height:1.6;
 /* CARROSSEL */
 
 .carrossel{
-position:relative;
-width:100%;
-aspect-ratio:16/9;
-background:#222;
-border-radius:12px;
-overflow:hidden;
-box-shadow:var(--sombra);
+    position:relative;
+    width:100%;
+    aspect-ratio:16/9;
+    background:#222;
+    border-radius:12px;
+    overflow:hidden;
+    box-shadow:var(--sombra);
 }
 
+.carrossel .slide img {
+    cursor: zoom-in;
+}
+/* AMPLIAÇÃO DAS FOTOGRAFIAS */
+
+.foto-ampliada {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.95);
+    z-index: 99999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.foto-ampliada.aberta {
+    display: flex;
+}
+
+.foto-ampliada img {
+    max-width: 90vw;
+    max-height: 85vh;
+    object-fit: contain;
+    border-radius: 8px;
+}
+
+.foto-fechar,
+.foto-anterior,
+.foto-proxima {
+    position: absolute;
+    background: #850c29;
+    color: #ffffff;
+    border: 2px solid #e9ba4e;
+    border-radius: 50%;
+    width: 45px;
+    height: 45px;
+    font-size: 25px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+}
+
+.foto-fechar {
+    top: 15px;
+    right: 15px;
+}
+
+.foto-anterior {
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.foto-proxima {
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+}
 .slide{
-position:absolute;
-inset:0;
-opacity:0;
-visibility:hidden;
-transition:opacity .7s,visibility .7s;
+    position:absolute;
+    inset:0;
+    opacity:0;
+    visibility:hidden;
+    transition:opacity .7s,visibility .7s;
 }
 
 .slide.ativo{
@@ -2153,6 +2214,123 @@ mensagemAgenda(
 );
 
 </script>
+<!-- JANELA DE AMPLIAÇÃO DAS FOTOGRAFIAS -->
+
+<div id="fotoAmpliada" class="foto-ampliada"
+     role="dialog" aria-modal="true"
+     aria-label="Visualização de fotografias">
+
+    <button type="button" id="fotoFechar"
+            class="foto-fechar"
+            aria-label="Fechar">×</button>
+
+    <button type="button" id="fotoAnterior"
+            class="foto-anterior"
+            aria-label="Foto anterior">❮</button>
+
+    <img id="imagemAmpliada" alt="Fotografia do Reisado">
+
+    <button type="button" id="fotoProxima"
+            class="foto-proxima"
+            aria-label="Próxima foto">❯</button>
+
+</div>
+<script>
+(function () {
+
+    const janela = document.getElementById("fotoAmpliada");
+    const imagem = document.getElementById("imagemAmpliada");
+
+    let fotos = [];
+    let indiceFoto = 0;
+    let overflowAnterior = "";
+
+    function mostrarFoto() {
+
+        const foto = fotos[indiceFoto];
+
+        if (!foto) return;
+
+        imagem.src = foto.currentSrc || foto.src;
+        imagem.alt = foto.alt || "Fotografia do Reisado";
+
+    }
+
+    function fecharFoto() {
+
+        janela.classList.remove("aberta");
+        document.body.style.overflow = overflowAnterior;
+
+    }
+
+    function navegarFoto(direcao) {
+
+        if (!fotos.length) return;
+
+        indiceFoto =
+            (indiceFoto + direcao + fotos.length) % fotos.length;
+
+        mostrarFoto();
+
+    }
+
+    document.addEventListener("click", function (evento) {
+
+        const foto = evento.target.closest(".carrossel .slide img");
+
+        if (!foto) return;
+
+        fotos = Array.from(
+            document.querySelectorAll(".carrossel .slide img")
+        );
+
+        indiceFoto = fotos.indexOf(foto);
+
+        overflowAnterior = document.body.style.overflow;
+
+        mostrarFoto();
+
+        janela.classList.add("aberta");
+
+        document.body.style.overflow = "hidden";
+
+        document.getElementById("fotoFechar").focus();
+
+    });
+
+    document.getElementById("fotoFechar").onclick = fecharFoto;
+
+    document.getElementById("fotoAnterior").onclick = function () {
+        navegarFoto(-1);
+    };
+
+    document.getElementById("fotoProxima").onclick = function () {
+        navegarFoto(1);
+    };
+
+    janela.addEventListener("click", function (evento) {
+
+        if (evento.target === janela) {
+            fecharFoto();
+        }
+
+    });
+
+    document.addEventListener("keydown", function (evento) {
+
+        if (!janela.classList.contains("aberta")) return;
+
+        if (evento.key === "Escape") fecharFoto();
+
+        if (evento.key === "ArrowLeft") navegarFoto(-1);
+
+        if (evento.key === "ArrowRight") navegarFoto(1);
+
+    });
+
+})();
+</script>
 
 </body>
+  
 </html>
