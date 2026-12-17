@@ -810,8 +810,7 @@ footer {
 
             <h2>🎬 Vídeos do Reisado</h2>
 
-            <p>Cadastre vídeos publicados no YouTube.</p>
-
+           <p>Cadastre vídeos do YouTube ou envie vídeos diretamente do seu celular ou computador.</p>
             <form id="formVideo">
 
                 <label>Título do vídeo</label>
@@ -822,14 +821,42 @@ footer {
                     required
                 >
 
-                <label>Link do YouTube</label>
+ <label for="origemVideo">Origem do vídeo</label>
 
-                <input
-                    id="urlVideo"
-                    type="url"
-                    placeholder="https://www.youtube.com/watch?v=..."
-                    required
-                >
+<select id="origemVideo">
+    <option value="youtube">Link do YouTube</option>
+    <option value="arquivo">Enviar vídeo do celular ou computador</option>
+</select>
+
+<div id="campoYoutube">
+
+    <label for="urlVideo">Link do YouTube</label>
+
+    <input
+        id="urlVideo"
+        type="url"
+        placeholder="https://www.youtube.com/watch?v=..."
+        required
+    >
+
+</div>
+
+<div id="campoArquivoVideo" style="display:none;">
+
+    <label for="arquivoVideo">Selecionar vídeo</label>
+
+    <input
+        id="arquivoVideo"
+        type="file"
+        accept="video/mp4"
+    >
+
+    <p style="font-size:13px; color:#6e6870;">
+        Formato MP4. Tamanho máximo: 30 MB.
+    </p>
+
+</div>
+            
 
                 <div class="acoes">
 
@@ -2842,51 +2869,74 @@ function renderizarVideos() {
 
         );
 
-        const id = youtubeId(v.url);
+     
+if (v.tipo === "arquivo") {
 
-        if (id) {
+    const video = criarElemento("video");
 
-            const img = criarElemento("img");
+    video.src = v.url;
+    video.controls = true;
+    video.preload = "none";
+    video.playsInline = true;
 
-            img.src =
+    video.style.width = "100%";
+    video.style.maxHeight = "350px";
+    video.style.borderRadius = "10px";
+    video.style.background = "#000";
 
-                "https://img.youtube.com/vi/" +
+    card.insertBefore(video, card.children[1] || null);
 
-                id + "/hqdefault.jpg";
+} else {
 
-            img.alt = v.titulo;
+    const id = youtubeId(v.url);
 
-            img.loading = "lazy";
+    if (id) {
 
-            card.insertBefore(img, card.children[1] || null);
+        const img = criarElemento("img");
 
-            const link = criarElemento("a", "Assistir no YouTube");
+        img.src =
+            "https://img.youtube.com/vi/" +
+            id + "/hqdefault.jpg";
 
-            link.href =
+        img.alt = v.titulo;
+        img.loading = "lazy";
 
-                "https://www.youtube.com/watch?v=" + id;
+        card.insertBefore(img, card.children[1] || null);
 
-            link.target = "_blank";
+        const link = criarElemento("a", "Assistir no YouTube");
 
-            link.rel = "noopener noreferrer";
+        link.href =
+            "https://www.youtube.com/watch?v=" + id;
 
-            card.appendChild(link);
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
 
-        }
+        card.appendChild(link);
 
-        lista.appendChild(card);
-
-    });
+    }
 
 }
 
+lista.appendChild(card);
+
+});
+
+
+}
 function editarVideo(v) {
 
     videoEmEdicao = v.id;
 
     $("tituloVideo").value = v.titulo;
 
+    $("origemVideo").value =
+        v.tipo === "arquivo" ? "arquivo" : "youtube";
+
     $("urlVideo").value = v.url;
+
+    $("arquivoVideo").value = "";
+
+    atualizarOrigemVideo();
 
     $("salvarVideo").textContent = "Salvar alterações";
 
@@ -2895,12 +2945,33 @@ function editarVideo(v) {
     mostrarAba("videos");
 
 }
+function atualizarOrigemVideo() {
 
+    const arquivo = $("origemVideo").value === "arquivo";
+
+    $("campoYoutube").style.display = arquivo ? "none" : "block";
+
+    $("campoArquivoVideo").style.display = arquivo ? "block" : "none";
+
+    $("urlVideo").required = !arquivo;
+    $("urlVideo").disabled = arquivo;
+
+    $("arquivoVideo").required =
+        arquivo && !(videoEmEdicao && $("urlVideo").value &&
+        !youtubeId($("urlVideo").value));
+
+    $("arquivoVideo").disabled = !arquivo;
+
+}
+$("origemVideo").onchange = atualizarOrigemVideo;
+
+atualizarOrigemVideo();
 function cancelarVideo() {
 
     videoEmEdicao = null;
 
     $("formVideo").reset();
+    atualizarOrigemVideo();
 
     $("salvarVideo").textContent = "Salvar vídeo";
 
@@ -2916,26 +2987,142 @@ $("formVideo").onsubmit = async e => {
 
     if (!autorizado()) return;
 
-    const dados = {
+    const titulo = $("tituloVideo").value.trim();
+    const origem = $("origemVideo").value;
+    const arquivo = $("arquivoVideo").files[0];
+    const idEdicao = videoEmEdicao;
 
-        titulo: $("tituloVideo").value.trim(),
+    if (!titulo) {
 
-        url: $("urlVideo").value.trim()
-
-    };
-
-    if (!dados.titulo || !youtubeId(dados.url)) {
-
-        mensagem(
-            "mensagemVideo",
-            "Informe título e link válido do YouTube."
-        );
-
+        mensagem("mensagemVideo", "Informe o título do vídeo.");
         return;
 
     }
 
     $("salvarVideo").disabled = true;
+
+    try {
+
+        let dados = {
+            titulo: titulo,
+            url: "",
+            tipo: "youtube"
+        };
+
+        if (origem === "arquivo") {
+
+if (!arquivo) {
+
+    if (!idEdicao) {
+        throw new Error("Selecione um vídeo.");
+    }
+
+    const registro = await videosRef.child(idEdicao).once("value");
+    const videoAtual = registro.val();
+
+    if (!videoAtual || videoAtual.tipo !== "arquivo" || !videoAtual.url) {
+        throw new Error("Selecione um vídeo.");
+    }
+
+    await videosRef.child(idEdicao).update({
+        titulo: titulo
+    });
+
+    cancelarVideo();
+
+    mensagem(
+        "mensagemVideo",
+        "Título atualizado com sucesso!"
+    );
+
+    return;
+
+}
+            if (arquivo.type !== "video/mp4") {
+                throw new Error("Selecione um vídeo no formato MP4.");
+            }
+
+            if (arquivo.size > 30 * 1024 * 1024) {
+                throw new Error("O vídeo deve ter até 30 MB.");
+            }
+
+            mensagem(
+                "mensagemVideo",
+                "Enviando vídeo. Aguarde..."
+            );
+
+            const formulario = new FormData();
+
+            formulario.append("file", arquivo);
+            formulario.append("upload_preset", "reisado_digital");
+
+            const resposta = await fetch(
+                "https://api.cloudinary.com/v1_1/iegrjgl6/video/upload",
+                {
+                    method: "POST",
+                    body: formulario
+                }
+            );
+
+            const resultado = await resposta.json();
+
+            if (!resposta.ok || !resultado.secure_url) {
+
+                throw new Error(
+                    resultado.error?.message ||
+                    "Não foi possível enviar o vídeo."
+                );
+
+            }
+
+            dados.url = resultado.secure_url;
+            dados.tipo = "arquivo";
+            dados.publicId = resultado.public_id;
+
+        } else {
+
+            const url = $("urlVideo").value.trim();
+
+            if (!youtubeId(url)) {
+                throw new Error("Informe um link válido do YouTube.");
+            }
+
+            dados.url = url;
+
+        }
+
+        if (!autorizado()) {
+            throw new Error("Sessão não autorizada.");
+        }
+
+        if (idEdicao) {
+
+            await videosRef.child(idEdicao).set(dados);
+
+        } else {
+
+            await videosRef.push(dados);
+
+        }
+
+        cancelarVideo();
+
+        mensagem(
+            "mensagemVideo",
+            "Vídeo salvo com sucesso!"
+        );
+
+    } catch (erro) {
+
+        mensagem("mensagemVideo", erro.message);
+
+    } finally {
+
+        $("salvarVideo").disabled = false;
+
+    }
+
+};
 
     try {
 
