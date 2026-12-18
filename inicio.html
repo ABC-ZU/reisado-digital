@@ -1649,7 +1649,25 @@ const imagem=document.createElement("div");
 
 imagem.className="video-imagem";
 
-if(id){
+
+if (video.tipo === "arquivo") {
+
+    const player = document.createElement("video");
+
+    player.src = video.url;
+    player.controls = true;
+    player.preload = "metadata";
+    player.playsInline = true;
+
+    player.style.width = "100%";
+    player.style.height = "100%";
+    player.style.objectFit = "contain";
+    player.style.background = "#000";
+
+    imagem.appendChild(player);
+
+} else if (id) {
+
 
 const img=document.createElement("img");
 
@@ -1694,7 +1712,13 @@ const rodape=document.createElement("div");
 
 rodape.className="video-rodape";
 
-if(id){
+
+if (video.tipo === "arquivo") {
+
+    rodape.textContent = "ASSISTA AO VÍDEO ACIMA";
+
+} else if (id) {
+
 
 const link=document.createElement("a");
 
@@ -1906,7 +1930,12 @@ erro
 
 /* VÍDEOS CADASTRADOS NO PAINEL */
 
-db.ref("portalVideos").on(
+
+(
+    dados.tipo === "arquivo" ||
+    obterIdYoutube(dados.url)
+)
+
 
 "value",
 
@@ -1918,27 +1947,25 @@ snapshot.forEach(item=>{
 
 const dados=item.val();
 
-if(
 
-dados&&
+if (
+    dados &&
+    dados.titulo &&
+    dados.url &&
+    (
+        dados.tipo === "arquivo" ||
+        obterIdYoutube(dados.url)
+    )
+) {
 
-dados.titulo&&
-
-dados.url&&
-
-obterIdYoutube(dados.url)
-
-){
-
-registros.push({
-
-titulo:String(dados.titulo),
-
-url:String(dados.url)
-
-});
+    registros.push({
+        titulo: String(dados.titulo),
+        url: String(dados.url),
+        tipo: dados.tipo === "arquivo" ? "arquivo" : "youtube"
+    });
 
 }
+
 
 });
 
