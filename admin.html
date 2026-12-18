@@ -3054,8 +3054,7 @@ if (!arquivo) {
             const formulario = new FormData();
 
             formulario.append("file", arquivo);
-            formulario.append("upload_preset", "reisado_digital");
-
+        formulario.append("upload_preset", "reisado_videos");
             const resposta = await fetch(
                 "https://api.cloudinary.com/v1_1/iegrjgl6/video/upload",
                 {
