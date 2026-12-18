@@ -3123,33 +3123,6 @@ if (!arquivo) {
 
 };
 
-    try {
-
-        if (videoEmEdicao) {
-
-            await videosRef.child(videoEmEdicao).set(dados);
-
-        } else {
-
-            await videosRef.push(dados);
-
-        }
-
-        cancelarVideo();
-
-        mensagem("mensagemVideo", "Vídeo salvo com sucesso!");
-
-    } catch (erro) {
-
-        mensagem("mensagemVideo", erro.message);
-
-    } finally {
-
-        $("salvarVideo").disabled = false;
-
-    }
-
-};
 
 async function excluirVideo(v) {
 
