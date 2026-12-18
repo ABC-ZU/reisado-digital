@@ -1931,10 +1931,7 @@ erro
 /* VÍDEOS CADASTRADOS NO PAINEL */
 
 
-(
-    dados.tipo === "arquivo" ||
-    obterIdYoutube(dados.url)
-)
+db.ref("portalVideos").on(
 
 
 "value",
